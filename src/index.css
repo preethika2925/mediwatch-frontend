@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@import "@fontsource-variable/red-hat-display";
+@import "@fontsource-variable/red-hat-text";
+@theme {
+  --font-sans: "Red Hat Text Variable", system-ui, sans-serif;
+  --font-display: "Red Hat Display Variable", system-ui, sans-serif;
+  --color-medical: #1565C0; --color-navy: #0D2340; --color-sky: #EAF4FF; --color-page: #F5F8FC;
+  --color-ok: #16A36A; --color-warn: #F4B400; --color-crit: #E53935; --color-slate: #64748B;
+  --color-line: #D9E4F0; --color-okink: #0B6B45; --color-warnink: #7A5200; --color-critink: #B3211E; --color-soft: #52627A;
+}
+@layer base {
+  body { @apply bg-page text-navy font-sans antialiased; }
+  h1, h2, h3 { @apply font-display font-bold text-balance; }
+  button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: .55; }
+  :focus-visible { outline: 3px solid #1565C0; outline-offset: 2px; border-radius: 6px; }
+  .num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+}
+/* Faint ECG paper: the grid nurses already read heart traces on */
+.ecg-paper { background-image: linear-gradient(#1565c012 1px, transparent 1px), linear-gradient(90deg, #1565c012 1px, transparent 1px); background-size: 20px 20px; }
+@keyframes beat { 0%, 40%, 100% { transform: scale(1) } 15% { transform: scale(1.16) } 28% { transform: scale(.98) } }
+.beat { animation: beat var(--beat, 1s) ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes flow { to { stroke-dashoffset: -20 } }
+.flow { stroke-dasharray: 5 5; animation: flow 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .beat, .flow { animation: none } }
