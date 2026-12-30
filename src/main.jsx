@@ -41,4 +41,6 @@ function Root() {
     {!user ? <Login /> : user.must_change ? <ChangePassword first /> : <LiveProvider key={user.id} user={user}><Routes><Route element={<Shell />}>{ROUTES[user.role]}<Route path="/notifications" element={<Notifications />} /><Route path="/profile" element={<Profile />} /><Route path="*" element={<Empty>This page does not exist.</Empty>} /></Route></Routes></LiveProvider>}
     {ask && <Confirm ask={ask} done={ask.done} />}<Toasts /></MotionConfig></App.Provider>
 }
+// After an update, an open page may ask for a file that no longer exists: reload once to get the new version.
+addEventListener('vite:preloadError', () => { try { const last = Number(sessionStorage.getItem('mw-reload')); if (Date.now() - last > 60e3) { sessionStorage.setItem('mw-reload', Date.now()); location.reload() } } catch { /* storage blocked */ } })
 createRoot(document.getElementById('root')).render(<BrowserRouter><Root /></BrowserRouter>)

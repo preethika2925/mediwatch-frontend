@@ -32,6 +32,10 @@ The password for all of them is `Demo@2026`. The buttons on the sign-in page fil
 
 Two tabs can hold two roles at once. To show a live alert, sign in as DOC-001 in one tab and NUR-001 in another. As the doctor, open Demo Patient Arun, then **Monitoring limits**, and start a critical test.
 
+## Phones, tablets and large screens
+
+The layout adapts from 280 px phones to wall displays, upright or sideways. On a phone, tables turn into labelled blocks and tabs slide in one row. To keep the website on the home screen, open it in the phone's browser and choose **Add to Home screen**. It still needs an internet connection to open.
+
 ## Deploy to Vercel
 
 `vercel.json` already holds the settings: framework Vite, build command `npm run build`, output folder `dist`, and a rule that makes page links work after a refresh. No environment variables are needed.

@@ -5,7 +5,7 @@ import { ago, cap, current, fmt, fmtDay, merge, useApi, useApp, useLive, useNow,
 import { Crumbs, Empty, Facts, Load, Panel, Source, Status, Table, Tabs, Tag, Title, cx, useTitle } from '../../ui'
 import { Station, VITALS, Wall, shown, vitalState, vitalValue } from '../monitoring/Vitals'
 import Limits from '../monitoring/Limits'
-import { Graphs, MiniLine } from '../analytics/Charts'
+import { Graphs, MiniLine } from '../analytics/LazyCharts'
 import Trends from '../analytics/Trends'
 import Reports, { ReportTrends } from '../reports/Reports'
 import Records, { KINDS } from '../history/Records'
@@ -81,18 +81,18 @@ function Overview({ p }) {
     <Panel title="Health status"><Facts items={[['Monitoring status', <Status s={current(p, now)} />], ['Monitor', p.device ? `${p.device.code}, ${p.device.online ? 'connected' : 'disconnected'}` : 'No monitor mapped'], ['Last updated', p.latest ? fmt(p.latest.ts) : STATE_TEXT.none], ['Active events', String(open.length)], ['Previous events', String((events.data?.length || 0) - open.length)],
       ...(user.role === 'doctor' ? [['Last clinical note', exam && fmt(exam.created_at)]] : []), ...(user.role !== 'nurse' ? [['Latest report', rep && `${cap(rep.category)}, ${fmtDay(rep.test_date)}`]] : [])]} /></Panel>
     <Panel title="Patient details"><Facts items={[['Patient ID', p.code], ['Age', `${p.age} years`], ['Gender', p.gender], ['Blood group', p.blood_group], ['Phone', p.phone], ['Emergency contact', p.emergency_contact], ['Admission reason', p.admission_reason], ['Room', p.room], ['Doctor', p.doctor_name], ['Nurse', p.nurse_name]]} /></Panel>
-    {hr.length > 1 && <Panel title="My heart rate, last 24 hours" className="lg:col-span-2" action={<Link to="/my/graphs" className="font-semibold text-medical hover:underline">All graphs</Link>}><MiniLine data={hr} low={t?.low} high={t?.high} unit="BPM" /></Panel>}</div></div>
+    {hr.length > 1 && <Panel title="My heart rate, last 24 hours" className="lg:col-span-2" action={<Link to="/my/graphs" className="tap font-semibold text-medical hover:underline">All graphs</Link>}><MiniLine data={hr} low={t?.low} high={t?.high} unit="BPM" /></Panel>}</div></div>
 }
 function Log({ id }) {
   const q = useApi(`/patients/${id}/audit`)
-  return <Panel title="Change log"><Load q={q}>{l => <Table empty="No changes recorded." head={['When', 'Who', 'What', 'Detail']} rows={l.map(r => ({ key: r.id, cells: [<span className="whitespace-nowrap">{fmt(r.at)}</span>, r.name, r.action, Object.keys(r.detail).length ? <details><summary className="cursor-pointer text-medical">Show</summary><pre className="max-w-md overflow-x-auto text-xs">{JSON.stringify(r.detail, null, 1)}</pre></details> : ''] }))} />}</Load></Panel>
+  return <Panel title="Change log"><Load q={q}>{l => <Table empty="No changes recorded." head={['When', 'Who', 'What', 'Detail']} rows={l.map(r => ({ key: r.id, cells: [<span className="whitespace-nowrap">{fmt(r.at)}</span>, r.name, r.action, Object.keys(r.detail).length ? <details><summary className="cursor-pointer text-medical pointer-coarse:py-2.5">Show</summary><pre className="max-w-md overflow-x-auto max-sm:whitespace-pre-wrap max-sm:break-words text-xs">{JSON.stringify(r.detail, null, 1)}</pre></details> : ''] }))} />}</Load></Panel>
 }
 
 // ---- Menu pages that work across all patients of a doctor or nurse ----
 function Hub({ title, sub, all, children, admitted }) {
   const [sp, set] = useSearchParams(), q = usePatients(), list = q.data?.filter(p => !admitted || p.admission_status === 'admitted'), want = Number(sp.get('patient')), p = list?.find(x => x.id === want) || (!all && list?.[0])
-  return <><Title sub={sub} action={<label className="flex items-center gap-2 font-semibold">Patient<select value={p ? p.id : ''} onChange={e => set(e.target.value ? { patient: e.target.value } : {})} className="max-w-[60vw] rounded-lg border border-[#b9c9db] bg-white px-3 py-2">{all && <option value="">All patients</option>}{list?.map(x => <option key={x.id} value={x.id}>{x.name} ({x.code})</option>)}</select></label>}>{title}</Title>
-    <Load q={q}>{() => p ? <div className="space-y-4"><div className="flex flex-wrap items-center gap-3"><Link to={`/patients/${p.id}`} className="font-semibold text-medical hover:underline">Open full record of {p.name}</Link></div>{children(p, q.reload)}</div> : !list.length ? <Panel><Empty>No patients are assigned to you.</Empty></Panel> : all(list)}</Load></>
+  return <><Title sub={sub} action={<label className="flex max-w-full items-center gap-2 font-semibold max-sm:w-full">Patient<select value={p ? p.id : ''} onChange={e => set(e.target.value ? { patient: e.target.value } : {})} className="min-w-0 rounded-lg border max-sm:flex-1 sm:max-w-[60vw] border-[#b9c9db] bg-white px-3 py-2">{all && <option value="">All patients</option>}{list?.map(x => <option key={x.id} value={x.id}>{x.name} ({x.code})</option>)}</select></label>}>{title}</Title>
+    <Load q={q}>{() => p ? <div className="space-y-4"><div className="flex flex-wrap items-center gap-3"><Link to={`/patients/${p.id}`} className="tap font-semibold text-medical hover:underline">Open full record of {p.name}</Link></div>{children(p, q.reload)}</div> : !list.length ? <Panel><Empty>No patients are assigned to you.</Empty></Panel> : all(list)}</Load></>
 }
 export const LivePage = () => <Hub admitted title="Live monitoring" sub="All your admitted patients. Choose one for the full monitoring view." all={l => <Wall list={l} to={p => `/live?patient=${p.id}`} />}>{p => <><Source p={p} /><Station p={p} /></>}</Hub>
 export const VitalHistory = () => <Hub title="Vital history" sub="Stored readings with this patient's own range.">{p => <Graphs id={p.id} />}</Hub>
@@ -104,7 +104,7 @@ const Compare = ({ id }) => <Load q={useApi(`/patients/${id}/reports`)}>{l => <R
 export const ReportsPage = () => <Hub title="Medical reports" sub="Newest uploads first. Choose a patient to upload or verify." all={() => <AllReports />}>{p => <Reports p={p} />}</Hub>
 function AllReports() {
   const q = useApi('/reports', ['reports-changed'])
-  return <Panel><Load q={q}>{l => <Table empty="No reports uploaded yet. Choose a patient above to upload one." head={['Report', 'Patient', 'Type', 'Test date', 'To verify']} rows={l.map(r => ({ key: r.id, cells: [<Link to={`/reports?patient=${r.patient_id}`} className="font-semibold text-medical hover:underline">{r.filename}</Link>, <>{r.patient_name}<span className="block text-sm text-soft">{r.patient_code}</span></>, cap(r.category), fmtDay(r.test_date), r.extraction === 'processing' ? <Tag>Reading</Tag> : r.unverified ? <Tag tone="amber">{r.unverified} of {r.results}</Tag> : r.results ? <Tag tone="green">All verified</Tag> : <Tag tone="grey">No results read</Tag>] }))} />}</Load></Panel>
+  return <Panel><Load q={q}>{l => <Table empty="No reports uploaded yet. Choose a patient above to upload one." head={['Report', 'Patient', 'Type', 'Test date', 'To verify']} rows={l.map(r => ({ key: r.id, cells: [<Link to={`/reports?patient=${r.patient_id}`} className="tap font-semibold break-all text-medical hover:underline">{r.filename}</Link>, <>{r.patient_name}<span className="block text-sm text-soft">{r.patient_code}</span></>, cap(r.category), fmtDay(r.test_date), r.extraction === 'processing' ? <Tag>Reading</Tag> : r.unverified ? <Tag tone="amber">{r.unverified} of {r.results}</Tag> : r.results ? <Tag tone="green">All verified</Tag> : <Tag tone="grey">No results read</Tag>] }))} />}</Load></Panel>
 }
 export const RecordHub = ({ title, sub, kinds, path }) => <Hub title={title} sub={sub} all={() => <AllRecords kinds={kinds} path={path} />}>{p => <Records p={p} kinds={kinds} />}</Hub>
 function AllRecords({ kinds, path }) {

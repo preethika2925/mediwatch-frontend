@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { current, fmt, useApi, useApp, useLive, useNow, usePatients } from '../../lib'
 import { Button, Load, Numbers, Panel, Source, Status, Table, Title } from '../../ui'
 import { Station } from '../monitoring/Vitals'
-import { DayBars } from '../analytics/Charts'
+import { DayBars } from '../analytics/LazyCharts'
 import { PatientRows } from '../patients/Patients'
 
 const lastDays = rows => Array.from({ length: 7 }, (_, i) => { const d = new Date(Date.now() - (6 - i) * 864e5 - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10); return { day: d, critical: 0, warning: 0, ...rows.find(r => r.day === d) } })
@@ -14,7 +14,7 @@ export function StaffDashboard() {
     const focus = [...inside].sort((a, b) => ORDER.indexOf(current(a, now)) - ORDER.indexOf(current(b, now)) || a.id - b.id)[0]
     return <div className="space-y-5">
       <Numbers items={[['Admitted patients', inside.length], ['Critical', n('critical'), 'text-crit'], ['Warning', n('warning'), 'text-warnink'], ['Normal', n('normal'), 'text-okink'], ['Data problem', n('disconnected', 'invalid', 'nodata', 'stale')], ['Open events', alerts.length]]} />
-      {focus && <section><div className="mb-3 flex flex-wrap items-center gap-3"><h2 className="text-xl">{focus.name}, room {focus.room || 'not set'}</h2><Status s={current(focus, now)} /><Source p={focus} /><Link to={`/patients/${focus.id}`} className="font-semibold text-medical hover:underline">Open patient</Link></div><Station p={focus} /></section>}
+      {focus && <section><div className="mb-3 flex flex-wrap items-center gap-3"><h2 className="text-xl">{focus.name}, room {focus.room || 'not set'}</h2><Status s={current(focus, now)} /><Source p={focus} /><Link to={`/patients/${focus.id}`} className="tap font-semibold text-medical hover:underline">Open patient</Link></div><Station p={focus} /></section>}
       <Panel title={user.role === 'nurse' ? 'Assigned patients' : 'My patients'}><PatientRows list={inside} /></Panel>
       <Panel title="Emergency events, last 7 days"><Load q={stats}>{s => <DayBars data={lastDays(s)} series={[['critical', 'Critical', '#E53935'], ['warning', 'Warning', '#F4B400']]} />}</Load></Panel></div>
   }}</Load></>

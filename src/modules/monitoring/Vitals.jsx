@@ -25,10 +25,10 @@ const FOOT = { disconnected: 'Disconnected', invalid: 'Sensor fault', nodata: 'N
 export function VitalCard({ p, m, now, className }) {
   const d = vitalState(p, m, now), s = shown(p, m, now), at = p.latest?.times?.[m.parts[0]], live = d === 'live'
   return (
-    <motion.article initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -2 }} transition={{ duration: 0.2 }} className={cx('relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-white p-4 shadow-[0_2px_10px_#0d23400d]', s === 'critical' ? 'border-crit ring-2 ring-crit/30' : 'border-line', className)} aria-label={m.name}>
+    <motion.article initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -2 }} transition={{ duration: 0.2 }} className={cx('relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-white p-3 shadow-[0_2px_10px_#0d23400d] sm:p-4', s === 'critical' ? 'border-crit ring-2 ring-crit/30' : 'border-line', className)} aria-label={m.name}>
       <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: STATUS[s].line }} />
-      <div className="flex flex-wrap items-center justify-between gap-2 pl-2"><h3 className="flex items-center gap-2 text-base"><m.Icon size={22} className="text-medical" aria-hidden />{m.name}</h3><Status s={s} /></div>
-      <p className="my-2 pl-2"><span className={cx('num text-5xl font-extrabold', s === 'critical' ? 'text-crit' : live ? 'text-navy' : 'text-[#8794a6]')}>{vitalValue(p, m)}</span> <span className="text-soft">{m.unit}</span></p>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pl-2"><h3 className="flex items-center gap-1.5 text-[.95rem] leading-tight sm:gap-2 sm:text-base"><m.Icon size={22} className="shrink-0 text-medical" aria-hidden />{m.name}</h3><Status s={s} /></div>
+      <p className="my-2 pl-2"><span className={cx('num text-4xl font-extrabold sm:text-5xl', s === 'critical' ? 'text-crit' : live ? 'text-navy' : 'text-[#8794a6]')}>{vitalValue(p, m)}</span> <span className="text-soft">{m.unit}</span></p>
       <div className="flex flex-wrap items-center justify-between gap-x-3 pl-2 text-sm text-soft"><span>{range(p, m)}</span>
         <span className="flex items-center gap-1.5" title={at ? fmt(at) : ''}><i className={cx('size-2 rounded-full', live ? 'bg-ok' : 'bg-slate')} />{live ? `Live, ${ago(at, now)}` : `${FOOT[d]}${at ? `, last ${ago(at, now)}` : ''}`}</span></div>
     </motion.article>
@@ -42,7 +42,7 @@ function Bed({ p, now }) {
   const hr = p.latest?.values?.heart_rate
   const wire = (d, k) => <path d={d} fill="none" stroke={c(k)} strokeWidth="2.5" className={live(k) ? 'flow' : ''} />
   return (
-    <svg viewBox="0 0 460 300" className="block w-full" role="img" aria-label="Patient on a hospital bed, connected to five monitors" style={{ '--beat': `${60 / (hr || 60)}s` }}>
+    <svg viewBox="0 0 460 300" className="mx-auto block w-full max-w-xl short:max-w-sm" role="img" aria-label="Patient on a hospital bed, connected to five monitors" style={{ '--beat': `${60 / (hr || 60)}s` }}>
       <rect x="14" y="272" width="432" height="4" rx="2" fill="#D9E4F0" />
       {/* bed frame */}
       <rect x="42" y="136" width="12" height="118" rx="6" fill="#0D2340" /><rect x="406" y="176" width="12" height="78" rx="6" fill="#0D2340" />
@@ -69,10 +69,10 @@ function Bed({ p, now }) {
 export function Station({ p }) {
   const now = useNow(), card = (k, area) => <div className={cx('flex', area)}><VitalCard p={p} m={VITALS.find(v => v.key === k)} now={now} className="w-full" /></div>
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] xl:grid-rows-2">
+    <div className="grid gap-3 min-[350px]:grid-cols-2 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] xl:grid-rows-2">
       {card('temperature', 'xl:col-start-1 xl:row-start-1')}{card('bp', 'xl:col-start-1 xl:row-start-2')}
       {card('resp_rate', 'xl:col-start-3 xl:row-start-1')}{card('spo2', 'xl:col-start-3 xl:row-start-2')}
-      <div className="order-first flex flex-col sm:col-span-2 xl:order-none xl:col-span-1 xl:col-start-2 xl:row-span-2 xl:row-start-1">{card('heart_rate')}<div className="ecg-paper flex-1 rounded-b-2xl"><Bed p={p} now={now} /></div></div>
+      <div className="order-first flex flex-col min-[350px]:col-span-2 xl:order-none xl:col-span-1 xl:col-start-2 xl:row-span-2 xl:row-start-1">{card('heart_rate')}<div className="ecg-paper flex-1 rounded-b-2xl"><Bed p={p} now={now} /></div></div>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 // Simulated monitors, alerts and notifications, following the same rules as the full version.
 import { KEYS, PARAMS, OFFLINE_SECONDS, statusOf, validate } from './params.js'
-import { add, emit, get, nextCode, now, tx } from './store.js'
+import { add, emit, get, nextCode, now, touch, tx } from './store.js'
 import { pastReadings } from './seed.js'
 import { clean } from './values.js'
 
@@ -113,7 +113,7 @@ function thin(db, pid) { // full detail for an hour, then one normal reading per
 export function tick(force) {
   return tx(db => {
     if (!force && Date.now() - db.lastTick < 4500) return // another tab has just done it
-    db.lastTick = Date.now(); db.ticks = (db.ticks || 0) + 1
+    touch(); db.lastTick = Date.now(); db.ticks = (db.ticks || 0) + 1
     for (const d of db.devices.filter(x => x.simulated && x.patient_id)) {
       const p = get('patients', d.patient_id); if (p.admission_status !== 'admitted') continue
       const s = db.sim[d.id] ||= {}, rows = db.readings[p.id]
@@ -142,13 +142,14 @@ export function tick(force) {
       for (const k of KEYS) if (d.sensors[k]?.state === 'ok' && secondsAgo(d.sensors[k].at) > PARAMS[k].stale) { d.sensors[k] = { state: 'stale', at: d.sensors[k].at }; emit(everyone(p), 'device', { patientId: p.id, online: true }); sensorProblem(db, d, p, k, 'stale') }
       if (db.ticks % 60 === 1) thin(db, p.id)
     }
-  })
+  }, true)
 }
 export const present = (userId, on = true) => tx(db => {
-  if (!on) { delete db.presence[userId]; return }
-  const fresh = !signedIn(db, userId); db.presence[userId] = now()
+  if (!on) { touch(); delete db.presence[userId]; return }
+  if (db.presence[userId] && secondsAgo(db.presence[userId]) < 15) return
+  touch(); const fresh = !signedIn(db, userId); db.presence[userId] = now()
   if (fresh) for (const a of waiting(db)) deliver(db, a, userId)
-})
+}, true)
 export const confirmShown = (alertId, userId) => tx(db => {
   const a = get('alerts', alertId), x = db.deliveries.find(y => y.alert_id === alertId && y.user_id === userId)
   if (a && x && x.status !== 'delivered') { setDelivery(db, a, x, 'delivered'); changed(db, a) }
